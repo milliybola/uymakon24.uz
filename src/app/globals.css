@@ -1,43 +1,362 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   UyMakon24 dizayn tizimi. To‘liq qo‘llanma: /DESIGN.md
+   ========================================================================== */
+
 @theme {
-  --color-brand: #0f766e;
+  /* --- Brend (teal). `brand` = asosiy rang, oq matn bilan 5.5:1 --- */
   --color-brand-50: #f0fdfa;
   --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
   --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand: #0f766e;
   --color-brand-700: #115e59;
   --color-brand-900: #134e4a;
+  --color-brand-950: #042f2e;
+
+  /* --- Neytrallar (slate asosida semantik nomlar) --- */
+  --color-ink: #0f172a; /* asosiy matn */
+  --color-ink-2: #475569; /* ikkinchi darajali matn */
+  --color-ink-3: #64748b; /* izoh, meta (oq fonda 4.8:1) */
+  --color-line: #e2e8f0; /* kartochka chegarasi, ajratgich */
+  --color-line-strong: #cbd5e1;
+  --color-control: #8593a6; /* input chegarasi (3:1) */
+  --color-canvas: #f8fafc; /* sahifa foni */
+  --color-surface: #ffffff; /* kartochka foni */
+  --color-sunken: #f1f5f9; /* ichki fon, skeleton, segment */
+
+  /* --- Semantik: to‘q (matn/solid), -ink (och fonda matn), -soft (och fon) --- */
+  --color-success: #15803d;
+  --color-success-ink: #166534;
+  --color-success-soft: #dcfce7;
+  --color-warning: #b45309;
+  --color-warning-ink: #92400e;
+  --color-warning-soft: #fef3c7;
+  --color-danger: #dc2626;
+  --color-danger-strong: #b91c1c;
+  --color-danger-ink: #991b1b;
+  --color-danger-soft: #fee2e2;
+  --color-info: #1d4ed8;
+  --color-info-ink: #1e40af;
+  --color-info-soft: #dbeafe;
+
+  /* --- Bitim turi: sotuv / oylik ijara / kunlik ijara --- */
+  --color-sale: #0f766e;
+  --color-sale-soft: #d5f5f0;
   --color-rent: #1d4ed8;
+  --color-rent-soft: #dbeafe;
+  --color-daily: #7e22ce;
+  --color-daily-soft: #f3e8ff;
+
+  /* --- Urg‘u: TOP/VIP, sevimli, Telegram --- */
   --color-accent: #f59e0b;
+  --color-accent-ink: #451a03;
+  --color-accent-soft: #fef3c7;
+  --color-vip: #0f172a;
+  --color-vip-ink: #fcd34d;
+  --color-fav: #e11d48;
+  --color-telegram: #0f7bb5; /* oq matn bilan 4.6:1 */
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* --- Radiuslar --- */
+  --radius-chip: 0.5rem; /* badge, kichik teg */
+  --radius-control: 0.75rem; /* tugma, input */
+  --radius-card: 1rem; /* kartochka */
+  --radius-panel: 1.5rem; /* katta panel, modal */
+
+  /* --- Soyalar (balandlik) --- */
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-raised: 0 10px 28px -8px rgb(15 23 42 / 0.16), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+  --shadow-overlay: 0 24px 56px -12px rgb(15 23 42 / 0.3);
+  --shadow-bar: 0 -6px 20px -6px rgb(15 23 42 / 0.1);
+
+  /* --- Konteyner: `max-w-page` --- */
+  --container-page: 72rem;
 }
 
-html {
-  scroll-behavior: smooth;
+:root {
+  --header-h: 3.5rem;
+  /* telefondagi pastki menyu balandligi (safe-area’siz) */
+  --tabbar-h: 4rem;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 48rem) {
+  :root {
+    --header-h: 4rem;
+    --tabbar-h: 0px;
+  }
 }
 
-body {
-  color: #0f172a;
-  background: #fff;
+@layer base {
+  html {
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    color: var(--color-ink);
+    background: var(--color-canvas);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  /* to‘q fon ustidagi fokus halqasi */
+  .on-dark :focus-visible {
+    outline-color: #fff;
+  }
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select,
+  label:has(input[type="checkbox"], input[type="radio"]) {
+    cursor: pointer;
+  }
 }
 
-@layer components {
-  .input {
-    @apply w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-brand;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 @layer components {
-  /* Xaritadagi narx yorlig‘i (Leaflet divIcon) */
+  /* ---------- Layout ---------- */
+  .container-page {
+    @apply mx-auto w-full max-w-page px-4 sm:px-6;
+  }
+  /* sahifa bo‘limlari orasidagi vertikal ritm */
+  .section {
+    @apply mt-10 sm:mt-14;
+  }
+  /* telefonda pastki menyu ostida qolmasligi uchun */
+  .pb-tabbar {
+    padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 1rem);
+  }
+
+  /* ---------- Tipografika ---------- */
+  .t-display {
+    @apply text-[1.75rem] leading-[1.12] font-extrabold tracking-tight sm:text-4xl lg:text-[2.75rem];
+  }
+  .t-h1 {
+    @apply text-2xl leading-tight font-extrabold tracking-tight sm:text-[2rem];
+  }
+  .t-h2 {
+    @apply text-xl leading-snug font-bold tracking-tight sm:text-2xl;
+  }
+  .t-h3 {
+    @apply text-[1.0625rem] leading-snug font-bold;
+  }
+  .t-lead {
+    @apply text-base leading-relaxed text-ink-2 sm:text-lg;
+  }
+  .t-small {
+    @apply text-sm leading-normal text-ink-2;
+  }
+  .t-caption {
+    @apply text-[0.8125rem] leading-snug text-ink-3;
+  }
+  .t-overline {
+    @apply text-xs font-bold tracking-wider text-ink-3 uppercase;
+  }
+  /* narxlar: bir xil kenglikdagi raqamlar */
+  .price {
+    @apply font-extrabold tracking-tight tabular-nums;
+  }
+  .price-lg {
+    @apply text-[1.75rem] leading-tight font-extrabold tracking-tight tabular-nums sm:text-4xl;
+  }
+  .tnum {
+    @apply tabular-nums;
+  }
+  .link {
+    @apply font-semibold text-brand underline-offset-4 hover:underline;
+  }
+
+  /* ---------- Tugmalar ---------- */
+  .btn {
+    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control border border-transparent px-4 text-[0.9375rem] leading-tight font-bold whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-55 aria-disabled:pointer-events-none aria-disabled:opacity-55;
+  }
+  .btn-sm {
+    @apply px-3 text-sm md:min-h-9;
+  }
+  .btn-lg {
+    @apply min-h-13 px-6 text-base;
+  }
+  .btn-block {
+    @apply flex w-full;
+  }
+  .btn-icon {
+    @apply size-11 px-0;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-700 active:bg-brand-900;
+  }
+  .btn-secondary {
+    @apply border-line-strong bg-white text-ink hover:border-control hover:bg-canvas active:bg-sunken;
+  }
+  .btn-ghost {
+    @apply text-brand hover:bg-brand-50 active:bg-brand-100;
+  }
+  .btn-danger {
+    @apply bg-danger text-white hover:bg-danger-strong;
+  }
+  .btn-danger-soft {
+    @apply border-line-strong bg-white text-danger-ink hover:border-danger hover:bg-danger-soft/50;
+  }
+  .btn-telegram {
+    @apply bg-telegram text-white hover:brightness-95;
+  }
+  /* to‘q/rangli fon ustida */
+  .btn-inverse {
+    @apply bg-white text-brand-700 hover:bg-brand-50;
+  }
+  .spinner {
+    @apply inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent;
+  }
+
+  /* ---------- Badge / chip ---------- */
+  .badge {
+    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-chip px-2 text-xs leading-none font-bold whitespace-nowrap;
+  }
+  .badge-sm {
+    @apply h-5 px-1.5 text-[0.6875rem];
+  }
+  /* filtr chipi (toifa, tez filtr). Faol holat: aria-pressed / aria-current / .is-on */
+  .chip {
+    @apply inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-white px-4 text-sm font-semibold whitespace-nowrap text-ink transition-colors hover:border-control;
+    &[aria-pressed="true"],
+    &[aria-current],
+    &.is-on {
+      @apply border-brand bg-brand text-white;
+    }
+  }
+
+  /* ---------- Formalar ---------- */
+  .input {
+    @apply min-h-12 w-full rounded-control border border-control bg-white px-3.5 py-2.5 text-base text-ink transition-[border-color,box-shadow] outline-none placeholder:text-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/20 disabled:bg-sunken disabled:text-ink-3 aria-invalid:border-danger aria-invalid:focus:ring-danger/20;
+  }
+  select.input,
+  .select {
+    @apply appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 1.125rem;
+  }
+  textarea.input {
+    @apply min-h-28 py-3 leading-relaxed;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+  .field-hint {
+    @apply mt-1.5 text-[0.8125rem] leading-snug text-ink-3;
+  }
+  .field-error {
+    @apply mt-1.5 flex items-start gap-1.5 text-[0.8125rem] leading-snug font-medium text-danger-ink;
+  }
+  .check {
+    @apply size-5 shrink-0 rounded accent-brand;
+  }
+  /* tanlov katagi: ichida radio/checkbox bo‘lgan <label> yoki aria-pressed’li <button> */
+  .choice {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line-strong bg-white px-3.5 text-center text-sm font-semibold text-ink transition-colors select-none hover:border-control has-checked:border-brand has-checked:bg-brand-50 has-checked:text-brand-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand;
+    &[aria-pressed="true"],
+    &[aria-checked="true"],
+    &.is-on {
+      @apply border-brand bg-brand-50 text-brand-700;
+    }
+  }
+  /* segmentli boshqaruv: 2–4 ta o‘zaro istisno variant */
+  .segmented {
+    @apply inline-flex rounded-[0.875rem] bg-sunken p-1;
+  }
+  .segmented-item {
+    @apply inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[0.625rem] px-4 text-sm font-bold whitespace-nowrap text-ink-2 transition-colors select-none hover:text-ink has-checked:bg-white has-checked:text-brand-700 has-checked:shadow-card has-focus-visible:outline-2 has-focus-visible:outline-brand;
+    &[aria-pressed="true"],
+    &[aria-current],
+    &.is-on {
+      @apply bg-white text-brand-700 shadow-card;
+    }
+  }
+
+  /* ---------- Yuzalar ---------- */
+  .card {
+    @apply rounded-card border border-line bg-surface;
+  }
+  .card-pad {
+    @apply p-4 sm:p-5;
+  }
+  .card-hover {
+    @apply transition-shadow hover:shadow-raised;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-md bg-slate-200/70;
+  }
+  .divider {
+    @apply border-t border-line;
+  }
+  .scroll-x {
+    @apply flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
+  }
+
+  /* ---------- Telefon: pastda yopishib turadigan amal paneli ---------- */
+  /* pastki menyu yashirilgan sahifalarda (e’lon sahifasi) */
+  .action-bar {
+    @apply fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-white px-4 pt-2.5 shadow-bar md:hidden;
+    padding-bottom: max(0.75rem, var(--safe-b));
+  }
+  /* pastki menyu ko‘rinib turgan sahifalarda: menyu ustiga joylashadi */
+  .action-bar-stacked {
+    @apply fixed inset-x-0 z-[999] border-t border-line bg-white px-4 py-2.5 shadow-bar md:hidden;
+    bottom: calc(var(--tabbar-h) + var(--safe-b));
+  }
+
+  /* ---------- Xarita (Leaflet divIcon) ---------- */
   .price-pin {
     position: absolute;
     transform: translate(-50%, calc(-100% - 6px));
     white-space: nowrap;
     font: 800 13px/1 var(--font-sans);
-    padding: 6px 9px;
+    font-variant-numeric: tabular-nums;
+    padding: 7px 10px;
     border-radius: 10px;
-    box-shadow: 0 3px 10px rgb(0 0 0 / 0.2);
+    /* --pin: fon, --pin-ink: matn. Holatlar: .is-top (TOP e’lon), .is-active (tanlangan, bitim rangi) */
+    background: var(--pin, #fff);
+    color: var(--pin-ink, var(--color-ink));
+    box-shadow:
+      0 0 0 1px rgb(15 23 42 / 0.14),
+      0 3px 10px rgb(15 23 42 / 0.22);
     cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  /* barmoq uchun bosish maydoni 44px dan kam bo‘lmasin */
+  .price-pin::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
   }
   .price-pin::after {
     content: "";
@@ -46,7 +365,53 @@ body {
     bottom: -5px;
     margin-left: -5px;
     border: 5px solid transparent;
+    border-top-color: var(--pin, #fff);
     border-bottom: 0;
+  }
+  .price-pin:hover {
+    --pin: var(--color-ink);
+    --pin-ink: #fff;
+  }
+  .price-pin.is-top {
+    --pin: var(--color-accent);
+    --pin-ink: var(--color-accent-ink);
+  }
+  .price-pin.is-active {
+    --pin: var(--pin-active, var(--color-brand));
+    --pin-ink: #fff;
+    font-size: 14px;
+    box-shadow:
+      0 0 0 2px #fff,
+      0 6px 16px rgb(15 23 42 / 0.35);
+  }
+  /* Leaflet marker 0×0 o‘lchamda: fokus halqasi ko‘rinadigan yorliqqa beriladi */
+  .leaflet-marker-icon:focus-visible {
+    outline: none;
+  }
+  .leaflet-marker-icon:focus-visible .price-pin,
+  .leaflet-marker-icon:focus-visible .map-marker {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  /* joy belgisi (e’lon sahifasidagi xarita, joy tanlash): tomchi shakli */
+  .map-marker {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    left: -15px;
+    top: -36px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    background: var(--color-brand);
+    border: 2px solid #fff;
+    box-shadow: 0 3px 10px rgb(15 23 42 / 0.35);
+  }
+  .map-marker::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border-radius: 9999px;
+    background: #fff;
   }
   .me-dot {
     position: absolute;
@@ -66,3 +431,4 @@ body {
     display: none;
   }
 }
+

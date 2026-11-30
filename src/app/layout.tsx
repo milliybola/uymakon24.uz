@@ -42,11 +42,14 @@ export const viewport: Viewport = { themeColor: "#0f766e" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="uz" className={`${inter.variable} antialiased`}>
-      <body className="flex min-h-dvh flex-col bg-slate-50 font-sans">
+      <body className="flex min-h-dvh flex-col bg-canvas font-sans text-ink">
+        <a href="#main" className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[3000]">
+          Asosiy qismga o‘tish
+        </a>
         <Suspense fallback={<HeaderView path="" />}>
           <Header />
         </Suspense>
-        <main className="flex-1">{children}</main>
+        <main id="main" className="flex-1">{children}</main>
         <Suspense fallback={<FooterView path="" />}>
           <Footer />
         </Suspense>

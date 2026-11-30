@@ -4,12 +4,28 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { ContactButtons, OpenInApp, ReportBox, ShareButton, ViewTracker } from "@/components/listing/Actions";
+import { ContactButtons, OpenInApp, ReportBox, SaveButton, ShareButton, ViewTracker } from "@/components/listing/Actions";
 import { Gallery } from "@/components/listing/Gallery";
-import { Badge, GRID, ListingCard } from "@/components/ListingCard";
+import { GRID, ListingCard, listingFacts } from "@/components/ListingCard";
 import { LeafletMap } from "@/components/map";
+import {
+  Badge,
+  Breadcrumbs,
+  ButtonLink,
+  CardSection,
+  CATEGORY_ICON,
+  closedKind,
+  DealBadge,
+  Icon,
+  type IconName,
+  ListingBadge,
+  type ListingBadgeKind,
+  Notice,
+  SectionHeader,
+  Skeleton,
+} from "@/components/ui";
 import { getListing, getSimilar } from "@/lib/api";
-import { ago, attributeRows, categoryName, dealName, dealOf, money, priceText } from "@/lib/format";
+import { ago, attributeRows, categoryName, dealName, dealOf, money, period, priceText } from "@/lib/format";
 import { requestTime } from "@/lib/now";
 import { site } from "@/lib/site";
 import type { ListingDetail } from "@/lib/types";
@@ -40,140 +56,289 @@ export default function ListingPage({ params }: Props) {
   );
 }
 
+/** Yopilgan e’lon uchun tushuntirish matni */
+const CLOSED_TEXT: Record<ListingBadgeKind, string> = {
+  sold: "Bu mulk sotilgan",
+  rented: "Bu mulk ijaraga berilgan",
+  inactive: "Bu e’lon hozir faol emas",
+  top: "",
+  vip: "",
+  new: "",
+  drop: "",
+};
+
+/** Asosiy ko‘rsatkich nomlari (`listingFacts` ikonkasi bo‘yicha) */
+const FACT_LABEL: Partial<Record<IconName, string>> = { bed: "Xonalar", area: "Maydoni", land: "Yer maydoni" };
+
+/** Ko‘rsatkichlar soniga qarab ustunlar: bo‘sh katak qolmaydi */
+const FACT_COLS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-2 sm:grid-cols-4"];
+
+const CIRCLE = "grid size-11 place-items-center rounded-full bg-white/95 text-ink shadow-[0_1px_4px_rgb(15_23_42/0.25)]";
+
 async function Detail({ params }: { params: Props["params"] }) {
   const code = parseCode((await params).code);
   const l = code ? await getListing(code) : null;
   if (!l) notFound();
-  const now = requestTime();
+  const now = await requestTime();
   const similar = await getSimilar(l.code).catch(() => []);
   const deal = dealOf(l);
+  const closed = closedKind(l.status);
   const dropped = l.old_price != null && l.old_price > l.price;
+  const per = period(l);
+  const approx = l.currency === "USD" && l.price_uzs > 0 ? `≈ ${money(l.price_uzs, "UZS")}` : "";
   const lat = Number(l.lat);
   const lng = Number(l.lng);
   const hasMap = l.lat != null && l.lng != null && Number.isFinite(lat) && Number.isFinite(lng);
+  const hasContact = !!(l.phone || l.telegram_username);
+  const listHref = `/?${deal === "sale" ? "" : `deal=${deal}&`}cat=${l.category}`;
+  const place = [l.district, l.mahalla, l.address].filter(Boolean).join(", ");
 
-  const rows: [string, string][] = [];
-  rows.push(["Mulk turi", categoryName(l.category)]);
-  rows.push(...attributeRows(l.attributes));
-  rows.push(["E’lon raqami", `#${l.code}`]);
+  // jadval: mulk haqidagi ma’lumotlar; "Qulayliklar" alohida ro‘yxat bo‘lib chiqadi
+  const attrs = attributeRows(l.attributes);
+  const amenities = attrs.find(([k]) => k === "Qulayliklar")?.[1].split(", ") ?? [];
+  const rows: [string, string][] = [
+    ["Mulk turi", categoryName(l.category)],
+    ["Bitim turi", dealName(deal)],
+    ...attrs.filter(([k]) => k !== "Qulayliklar"),
+    ["E’lon raqami", `#${l.code}`],
+  ];
 
-  const facts: [string, string][] = [];
-  if (l.rooms) facts.push(["Xonalar", String(l.rooms)]);
-  if (l.area_m2) facts.push(["Maydoni", `${Number(l.area_m2)} m²`]);
-  if (l.land_area_sotix) facts.push(["Yer maydoni", `${Number(l.land_area_sotix)} sotix`]);
-  if (l.floor != null) facts.push(["Qavat", l.total_floors ? `${l.floor} / ${l.total_floors}` : String(l.floor)]);
+  const facts: { icon: IconName; label: string; value: string }[] = listingFacts(l).map((f) => ({
+    icon: f.icon,
+    label: FACT_LABEL[f.icon] ?? f.unit,
+    value: f.icon === "bed" ? f.value : `${f.value} ${f.unit}`,
+  }));
+  if (l.floor != null) facts.push({ icon: "layers", label: "Qavat", value: l.total_floors ? `${l.floor} / ${l.total_floors}` : String(l.floor) });
+
+  const price = (size: string) => (
+    <p className={`${size} flex flex-wrap items-baseline gap-x-1.5 text-ink`}>
+      <span>{money(l.price, l.currency)}</span>
+      {per && <span className="text-[0.6em] font-semibold tracking-normal text-ink-3">{per}</span>}
+    </p>
+  );
 
   return (
     <>
-      <div className="mx-auto max-w-6xl px-4 pb-24 sm:px-6 md:pb-0">
-        <nav className="hidden py-4 text-[13px] text-slate-500 md:block" aria-label="Yo‘l">
-          <Link href="/" className="hover:text-brand">Bosh sahifa</Link> ›{" "}
-          <Link href={deal === "sale" ? "/" : `/?deal=${deal}`} className="hover:text-brand">{dealName(deal)}</Link> ›{" "}
-          <Link href={`/?${deal === "sale" ? "" : `deal=${deal}&`}cat=${l.category}`} className="hover:text-brand">{categoryName(l.category)}</Link> › #{l.code}
-        </nav>
+      <div className={`container-page md:pb-4 ${hasContact ? "pb-24" : "pb-4"}`}>
+        <Breadcrumbs
+          className="hidden py-4 md:block"
+          items={[
+            { label: "Bosh sahifa", href: "/" },
+            { label: dealName(deal), href: deal === "sale" ? "/" : `/?deal=${deal}` },
+            { label: categoryName(l.category), href: listHref },
+            { label: `#${l.code}` },
+          ]}
+        />
 
-        <Gallery images={l.images} title={l.title} seed={l.code}>
+        <Gallery images={l.images} title={l.title} seed={l.code} muted={!!closed}>
+          {closed && (
+            <div className="pointer-events-none absolute inset-0 grid place-items-center">
+              <ListingBadge kind={closed} className="h-9 px-4 !text-base shadow-overlay" />
+            </div>
+          )}
+          <Link href={listHref} aria-label={`Orqaga: ${dealName(deal)}, ${categoryName(l.category)} e’lonlari`} className={`${CIRCLE} absolute top-3 left-3 md:hidden`}>
+            <Icon name="arrow-left" />
+          </Link>
           <div className="absolute top-3 right-3 flex gap-2">
-            <ShareButton code={l.code} url={`/e/${l.code}`} title={l.title} className="grid size-10 place-items-center rounded-full bg-white/95 shadow" />
-            <FavoriteButton code={l.code} className="size-10 shadow" />
+            <ShareButton code={l.code} url={`/e/${l.code}`} title={l.title} className={CIRCLE} />
+            <FavoriteButton code={l.code} className="size-11" />
           </div>
         </Gallery>
 
-        <div className="mt-4 grid gap-7 md:mt-6 md:grid-cols-[1fr_360px]">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-              <span className="rounded-md bg-brand-50 px-2 py-0.5 text-brand">{dealName(deal)}</span>
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">{categoryName(l.category)}</span>
-              {l.is_featured && <Badge kind="top" />}
-              {l.status !== "active" && <Badge kind="sold" />}
-              <span className="ml-auto font-normal text-slate-500">
-                {ago(l.published_at, now)} · 👁 {l.views_count}
-              </span>
-            </div>
-            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-[28px]">{l.title}</h1>
-            <div className="mt-1.5 text-[28px] font-extrabold tracking-tight sm:text-[32px]">{priceText(l)}</div>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-              {dropped && (
-                <>
-                  <span className="line-through">{money(l.old_price!, l.currency)}</span>
-                  <Badge kind="drop" />
-                </>
+        <div className="mt-4 grid gap-x-6 gap-y-4 md:mt-6 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-4">
+            {closed && (
+              <Notice tone="warning" title={CLOSED_TEXT[closed]}>
+                E’lon tez orada saytdan olinadi.{" "}
+                {similar.length > 0 ? (
+                  <a href="#oxshash" className="font-bold underline underline-offset-4">
+                    O‘xshash e’lonlarni ko‘ring
+                  </a>
+                ) : (
+                  <Link href={listHref} className="font-bold underline underline-offset-4">
+                    Boshqa e’lonlarni ko‘ring
+                  </Link>
+                )}
+              </Notice>
+            )}
+
+            <header>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <DealBadge deal={deal} withIcon />
+                <Badge icon={CATEGORY_ICON[l.category]}>{categoryName(l.category)}</Badge>
+                {l.is_featured && <ListingBadge kind="top" />}
+                {closed && <ListingBadge kind={closed} />}
+              </div>
+
+              <div className="mt-3">{price("price-lg")}</div>
+              {(dropped || approx || l.is_negotiable) && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.9375rem] text-ink-2 tabular-nums">
+                  {dropped && (
+                    <>
+                      <s>
+                        <span className="sr-only">Eski narx: </span>
+                        {money(l.old_price!, l.currency)}
+                      </s>
+                      <ListingBadge kind="drop" />
+                    </>
+                  )}
+                  {approx && <span>{approx}</span>}
+                  {l.is_negotiable && <Badge tone="brand">Kelishiladi</Badge>}
+                </div>
               )}
-              {l.is_negotiable && <span>Kelishiladi</span>}
-            </div>
+
+              <h1 className="mt-3 text-xl leading-snug font-bold tracking-tight sm:text-2xl">{l.title}</h1>
+              {place && (
+                <p className="mt-1.5 flex items-start gap-1.5 text-[0.9375rem] text-ink-2">
+                  <Icon name="map-pin" className="mt-0.5 size-[1.125rem] text-ink-3" />
+                  {place}
+                </p>
+              )}
+              <ul className="t-caption mt-3 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+                <li className="flex items-center gap-1.5">
+                  <Icon name="clock" className="size-4" />
+                  {ago(l.published_at, now)}
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <Icon name="eye" className="size-4" />
+                  {l.views_count} marta ko‘rildi
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <Icon name="document" className="size-4" />
+                  E’lon #{l.code}
+                </li>
+              </ul>
+            </header>
 
             {facts.length > 0 && (
-              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {facts.map(([k, v]) => (
-                  <div key={k} className="rounded-2xl border border-slate-200 bg-white p-3">
-                    <div className="text-xs text-slate-500">{k}</div>
-                    <b className="text-[17px]">{v}</b>
+              <dl className={`card grid gap-px overflow-hidden bg-line ${FACT_COLS[facts.length]}`}>
+                {facts.map((f) => (
+                  <div key={f.icon} className={`flex bg-surface p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4 ${facts.length < 3 ? "items-center gap-3" : "flex-col gap-2"}`}>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-control bg-brand-50 text-brand">
+                      <Icon name={f.icon} />
+                    </span>
+                    <div className="flex min-w-0 flex-col-reverse">
+                      <dt className="t-caption">{f.label}</dt>
+                      <dd className="text-[1.0625rem] leading-tight font-bold whitespace-nowrap tabular-nums sm:text-lg">{f.value}</dd>
+                    </div>
                   </div>
                 ))}
-              </div>
+              </dl>
             )}
 
             {l.description && (
-              <Box title="Tavsif">
-                <p className="whitespace-pre-line text-slate-700">{l.description}</p>
-              </Box>
+              <CardSection title="Tavsif">
+                <p className="leading-relaxed whitespace-pre-line text-ink-2">{l.description}</p>
+              </CardSection>
             )}
 
-            <Box title="Ma’lumotlar">
-              <table className="w-full text-[15px]">
-                <tbody>
-                  {rows.map(([k, v]) => (
-                    <tr key={k} className="border-b border-dashed border-slate-200 last:border-0">
-                      <td className="py-2.5 text-slate-600">{k}</td>
-                      <td className="py-2.5 text-right font-semibold">{v}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Box>
-
-            <Box title="Joylashuv">
-              <div className="text-slate-600">📍 {[l.district, l.mahalla, l.address].filter(Boolean).join(", ")}</div>
-              {hasMap && (
-                <>
-                  <div className="relative isolate mt-3 h-52 overflow-hidden rounded-xl">
-                    <LeafletMap pins={[{ id: l.code, lat, lng, label: "📍" }]} activeId={l.code} zoom={15} interactive={false} />
+            <CardSection title="Ma’lumotlar">
+              <dl className="grid gap-x-8 sm:grid-cols-2">
+                {rows.map(([k, v]) => (
+                  <div key={k} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 text-[0.9375rem]">
+                    <dt className="text-ink-2">{k}</dt>
+                    <dd className="text-right font-semibold tabular-nums">{v}</dd>
                   </div>
-                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noopener" className="mt-2 inline-block text-sm font-semibold text-brand">
-                    Yo‘nalishni ochish →
-                  </a>
+                ))}
+              </dl>
+              {amenities.length > 0 && (
+                <>
+                  <h3 className="t-overline mt-5">Qulayliklar</h3>
+                  <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3">
+                    {amenities.map((a) => (
+                      <li key={a} className="flex items-center gap-2 text-[0.9375rem] font-medium">
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-success-soft text-success-ink">
+                          <Icon name="check" className="size-3.5" strokeWidth={3} />
+                        </span>
+                        {a}
+                      </li>
+                    ))}
+                  </ul>
                 </>
               )}
-            </Box>
+            </CardSection>
+
+            <CardSection title="Joylashuv">
+              <p className="flex items-start gap-2 text-ink-2">
+                <Icon name="map-pin" className="mt-0.5 size-5 text-brand" />
+                {place || site.region}
+              </p>
+              {hasMap ? (
+                <>
+                  <div className="relative isolate mt-3 h-56 overflow-hidden rounded-control border border-line sm:h-72">
+                    <LeafletMap pins={[{ id: l.code, lat, lng, label: "" }]} activeId={l.code} zoom={15} interactive={false} />
+                  </div>
+                  <ButtonLink
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
+                    variant="secondary"
+                    icon="locate"
+                    iconRight="external"
+                    className="mt-3 max-sm:w-full"
+                  >
+                    Yo‘nalishni ochish
+                  </ButtonLink>
+                </>
+              ) : (
+                <p className="t-caption mt-2">Aniq joyi xaritada belgilanmagan. Manzilni e’lon egasidan so‘rang.</p>
+              )}
+            </CardSection>
 
             <ReportBox code={l.code} />
           </div>
 
-          <aside className="md:sticky md:top-24 md:self-start">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <aside className="space-y-4 md:sticky md:top-[calc(var(--header-h)+1rem)] md:self-start" aria-label="Aloqa">
+            <div className="card card-pad space-y-4">
+              <div className="hidden md:block">
+                {price("price text-[1.75rem] leading-tight")}
+                <p className="t-caption mt-1">
+                  {dealName(deal)} · {categoryName(l.category)}
+                  {l.is_negotiable && " · Kelishiladi"}
+                </p>
+              </div>
+              <div className="divider hidden md:block" />
+
               <div className="flex items-center gap-3">
-                <span className="grid size-12 place-items-center rounded-full bg-brand-100 text-lg font-extrabold text-brand">
+                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-100 text-lg font-extrabold text-brand-700" aria-hidden="true">
                   {(l.contact_name || "U").slice(0, 1).toUpperCase()}
                 </span>
-                <div>
-                  <b>{l.contact_name || site.name}</b>
+                <div className="min-w-0">
+                  <p className="truncate font-bold">{l.contact_name || site.name}</p>
+                  <p className="t-caption">E’lon beruvchi</p>
                 </div>
               </div>
-              <div className="hidden md:block">
-                <ContactButtons code={l.code} phone={l.phone} telegram={l.telegram_username} />
+
+              {closed && (
+                <p className="t-small flex items-start gap-2">
+                  <Icon name="info" className="mt-0.5 size-4 text-ink-3" />
+                  {CLOSED_TEXT[closed]}. Savolingiz bo‘lsa, e’lon beruvchi bilan bog‘lanishingiz mumkin.
+                </p>
+              )}
+              {hasContact && (
+                <div className="hidden md:block">
+                  <ContactButtons code={l.code} phone={l.phone} telegram={l.telegram_username} closed={!!closed} />
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <ShareButton code={l.code} url={`/e/${l.code}`} title={l.title} className="btn btn-secondary px-2">
+                  Ulashish
+                </ShareButton>
+                <SaveButton code={l.code} className="btn btn-secondary px-2" />
               </div>
               <OpenInApp code={l.code} />
-              <p className="mt-3 text-xs text-slate-500">Pul o‘tkazishdan oldin mulkni o‘z ko‘zingiz bilan ko‘ring va hujjatlarini tekshiring.</p>
             </div>
+
+            <Notice tone="info" icon="shield" title="Xavfsizlik">
+              Pul o‘tkazishdan oldin mulkni o‘z ko‘zingiz bilan ko‘ring va hujjatlarini tekshiring.
+            </Notice>
           </aside>
         </div>
 
         {similar.length > 0 && (
-          <section className="mt-10">
-            <h2 className="mb-3 text-xl font-extrabold tracking-tight">O‘xshash e’lonlar</h2>
+          <section id="oxshash" className="section" aria-label="O‘xshash e’lonlar">
+            <SectionHeader title="O‘xshash e’lonlar" href={listHref} linkLabel={`Barcha ${categoryName(l.category).toLowerCase()} e’lonlari`} />
             <div className={GRID}>
               {similar.map((s) => (
-                <ListingCard key={s.code} l={s} now={now} />
+                <ListingCard key={s.code} l={s} now={now} showDeal />
               ))}
             </div>
           </section>
@@ -181,21 +346,20 @@ async function Detail({ params }: { params: Props["params"] }) {
       </div>
 
       {/* telefon: pastda doim turadigan aloqa paneli */}
-      <div className="fixed inset-x-0 bottom-0 z-[1000] border-t border-slate-200 bg-white px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-        <ContactButtons code={l.code} phone={l.phone} telegram={l.telegram_username} compact />
-      </div>
+      {hasContact && (
+        <div className="action-bar">
+          {closed && (
+            <p className="mb-2 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-warning-ink">
+              <Icon name="info" className="size-4" />
+              {CLOSED_TEXT[closed]}
+            </p>
+          )}
+          <ContactButtons code={l.code} phone={l.phone} telegram={l.telegram_username} compact closed={!!closed} />
+        </div>
+      )}
       <JsonLd l={l} />
       <ViewTracker code={l.code} />
     </>
-  );
-}
-
-function Box({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-      <h2 className="mb-2.5 text-[17px] font-bold">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -214,12 +378,36 @@ function JsonLd({ l }: { l: ListingDetail }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
+/** Yakuniy sahifa joylashuvini takrorlaydi: galereya → sarlavha bloki → o‘ngda aloqa kartochkasi */
 function DetailSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
-      <div className="aspect-[4/3] animate-pulse rounded-2xl bg-slate-100 md:aspect-auto md:h-[430px]" />
-      <div className="mt-6 h-8 w-2/3 animate-pulse rounded bg-slate-100" />
-      <div className="mt-3 h-9 w-1/3 animate-pulse rounded bg-slate-100" />
+    <div className="container-page pb-24 md:pb-4" aria-hidden="true">
+      <div className="hidden py-4 md:block">
+        <Skeleton className="h-4 w-64" />
+      </div>
+      <div className="-mx-4 aspect-[4/3] animate-pulse bg-sunken sm:mx-0 sm:rounded-card md:aspect-auto md:h-[420px] lg:h-[480px]" />
+      <div className="mt-4 grid gap-x-6 gap-y-4 md:mt-6 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
+          <div>
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="mt-3 h-9 w-56" />
+            <Skeleton className="mt-4 h-6 w-3/4" />
+            <Skeleton className="mt-2 h-4 w-1/2" />
+          </div>
+          <div className="card h-24 animate-pulse" />
+          <div className="card card-pad space-y-2.5">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        </div>
+        <div className="card card-pad hidden space-y-4 md:block">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-12 w-full rounded-control" />
+          <Skeleton className="h-12 w-full rounded-control" />
+        </div>
+      </div>
     </div>
   );
 }

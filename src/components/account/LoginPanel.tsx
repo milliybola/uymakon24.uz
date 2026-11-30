@@ -5,8 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { checkLogin, startLogin } from "@/app/account-actions";
+import { Button, buttonClass, Icon, Notice } from "@/components/ui";
 
-type State = { kind: "idle" } | { kind: "waiting"; botUrl: string } | { kind: "error"; message: string };
+type State = { kind: "idle" } | { kind: "starting" } | { kind: "waiting"; botUrl: string } | { kind: "error"; message: string; expired?: boolean };
+
+const STEPS = [
+  { title: "Tugmani bosing", text: "Telegram’da UyMakon24 boti ochiladi." },
+  { title: "Raqamingizni yuboring", text: "Botda “Start”, keyin “Raqamni yuborish” tugmasini bosing." },
+  { title: "Shu sahifaga qayting", text: "Kirish o‘zi yakunlanadi, hech narsa yozish shart emas." },
+];
 
 /** Telegram bot orqali kirish: token olinadi, bot ochiladi, tasdiqlanguncha har 2 soniyada tekshiriladi. */
 export function LoginPanel({ title = "Telegram orqali kiring", text }: { title?: string; text?: string }) {
@@ -24,7 +31,7 @@ export function LoginPanel({ title = "Telegram orqali kiring", text }: { title?:
       if (stop) return;
       if (r === "ok") return router.refresh();
       if (r === "expired" || Date.now() - started > 10 * 60_000) {
-        return setState({ kind: "error", message: "Kirish muddati tugadi. Qayta urinib ko‘ring." });
+        return setState({ kind: "error", expired: true, message: "Kirish muddati tugadi. Qayta urinib ko‘ring." });
       }
       setTimeout(tick, 2000);
     };
@@ -38,7 +45,8 @@ export function LoginPanel({ title = "Telegram orqali kiring", text }: { title?:
   const begin = async () => {
     // Safari va mobil brauzerlar asinxron ochilgan oynani bloklamasligi uchun oyna oldindan ochiladi
     const win = window.open("", "_blank");
-    const r = await startLogin();
+    setState({ kind: "starting" });
+    const r = await startLogin().catch(() => ({ error: "Ulanishda xatolik. Qayta urinib ko‘ring." }));
     if ("error" in r) {
       win?.close();
       return setState({ kind: "error", message: r.error });
@@ -51,36 +59,78 @@ export function LoginPanel({ title = "Telegram orqali kiring", text }: { title?:
     setState({ kind: "waiting", botUrl: r.botUrl });
   };
 
+  const waiting = state.kind === "waiting";
+  /** kutish holatida 1-qadam bajarilgan, 2-qadam joriy */
+  const current = waiting ? 1 : 0;
+
   return (
-    <div className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl shadow-slate-900/5 sm:p-8">
-      <div className="mx-auto grid size-16 place-items-center rounded-full bg-[#229ed9] text-3xl text-white">✈</div>
-      <h1 className="mt-4 text-2xl font-extrabold tracking-tight">{title}</h1>
-      <p className="mt-2 text-slate-600">{text ?? "E’lon berish bepul. Raqamingiz Telegram orqali tasdiqlanadi: SMS kerak emas."}</p>
-      <ol className="mt-5 grid gap-1.5 text-left text-sm text-slate-700">
-        <li>1. Pastdagi tugmani bosing: bot ochiladi.</li>
-        <li>
-          2. Botda <b>“Start”</b>, keyin <b>“📱 Raqamni yuborish”</b>ni bosing.
-        </li>
-        <li>3. Shu sahifaga qayting: kirish o‘zi yakunlanadi.</li>
+    <div className="mx-auto max-w-md rounded-panel border border-line bg-surface p-5 sm:p-8">
+      <span className="grid size-14 place-items-center rounded-card bg-telegram text-white">
+        <Icon name="telegram" className="size-7" />
+      </span>
+      <h1 className="t-h1 mt-4">{title}</h1>
+      <p className="t-lead mt-2 sm:text-base">{text ?? "E’lon berish bepul. Raqamingiz Telegram orqali tasdiqlanadi: SMS kerak emas."}</p>
+
+      <ol className="mt-6 space-y-4">
+        {STEPS.map((s, i) => {
+          const done = waiting && i < current;
+          const active = waiting && i === current;
+          return (
+            <li key={s.title} className="flex gap-3" aria-current={active ? "step" : undefined}>
+              <span className={`tnum grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? "bg-success text-white" : active ? "bg-brand text-white" : "bg-brand-50 text-brand-700"}`}>
+                {done ? <Icon name="check" className="size-4" strokeWidth={3} label="Bajarildi" /> : i + 1}
+              </span>
+              <span className="min-w-0 pt-0.5">
+                <b className="block text-[0.9375rem] font-bold">{s.title}</b>
+                <span className="t-small block">{s.text}</span>
+              </span>
+            </li>
+          );
+        })}
       </ol>
-      <button onClick={begin} disabled={state.kind === "waiting"} className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#229ed9] py-3.5 font-bold text-white disabled:opacity-70">
-        ✈ Telegram orqali kirish
-      </button>
-      {state.kind === "waiting" && (
-        <div className="mt-4 text-sm text-slate-500" role="status">
-          <span className="mr-2 inline-block size-2.5 animate-pulse rounded-full bg-[#229ed9]" />
-          Botda tasdiqlash kutilmoqda…
-          {state.botUrl && (
-            <a href={state.botUrl} target="_blank" rel="noopener" className="mt-2 block font-semibold text-[#229ed9]">
-              Bot ochilmadimi? Shu yerni bosing
-            </a>
-          )}
-        </div>
-      )}
-      {state.kind === "error" && <p className="mt-4 text-sm text-red-600">{state.message}</p>}
-      <p className="mt-6 text-sm text-slate-500">
-        Uy izlayapsizmi?{" "}
-        <Link href="/ariza" className="font-semibold text-brand">
+
+      <div className="mt-6" aria-live="polite">
+        {state.kind === "error" && (
+          <Notice tone="danger" title={state.expired ? "Vaqt tugadi" : "Kirishni boshlab bo‘lmadi"} className="mb-3">
+            {state.message}
+            {!state.expired && <span className="mt-1 block">Internetingizni tekshiring. Yana chiqmasa, pastdagi ariza orqali yozing: o‘zimiz bog‘lanamiz.</span>}
+          </Notice>
+        )}
+
+        {waiting ? (
+          <div className="rounded-control border border-line bg-canvas p-4">
+            <p className="flex items-center gap-2.5 font-bold" role="status">
+              <span className="spinner text-telegram" aria-hidden="true" />
+              Botda tasdiqlash kutilmoqda…
+            </p>
+            <p className="t-small mt-1.5">Raqamni yuborganingizdan so‘ng bu sahifa o‘zi yangilanadi. Sahifani yopmang.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {state.botUrl && (
+                <a href={state.botUrl} target="_blank" rel="noopener" className={buttonClass({ variant: "telegram", className: "flex-1" })}>
+                  <Icon name="telegram" className="size-[1.125rem]" />
+                  Botni qayta ochish
+                </a>
+              )}
+              <Button variant="secondary" onClick={() => setState({ kind: "idle" })}>
+                Bekor qilish
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="telegram" size="lg" block icon="telegram" loading={state.kind === "starting"} onClick={begin}>
+            {state.kind === "starting" ? "Bot ochilmoqda…" : state.kind === "error" ? "Qayta urinish" : "Telegram orqali kirish"}
+          </Button>
+        )}
+      </div>
+
+      <p className="t-caption mt-4 flex items-start gap-1.5">
+        <Icon name="shield" className="size-4" />
+        Parol ham, SMS kod ham kerak emas. Telegram bo‘lmasa, avval uni telefoningizga o‘rnating.
+      </p>
+
+      <p className="divider t-small mt-5 pt-4">
+        Uy izlayapsizmi yoki e’lonni o‘zingiz joylay olmayapsizmi?{" "}
+        <Link href="/ariza" className="link">
           Ariza qoldiring
         </Link>
       </p>
