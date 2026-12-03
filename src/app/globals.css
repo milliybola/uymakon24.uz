@@ -5,18 +5,23 @@
    ========================================================================== */
 
 @theme {
-  /* --- Brend (teal). `brand` = asosiy rang, oq matn bilan 5.5:1 --- */
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand: #0f766e;
-  --color-brand-700: #115e59;
-  --color-brand-900: #134e4a;
-  --color-brand-950: #042f2e;
+  /* --- Brend: logodagi to‘q ko‘k (navy). `brand` = asosiy rang, oq matn bilan 13:1 --- */
+  --color-brand-50: #eef2fa;
+  --color-brand-100: #d6e0f2;
+  --color-brand-200: #aec1e5;
+  --color-brand-300: #f0cb6e; /* to‘q fonda urg‘u (logodagi oltin) */
+  --color-brand-400: #4f73b8;
+  --color-brand-500: #2c56a3;
+  --color-brand-600: #1c4590;
+  --color-brand: #0e2a63;
+  --color-brand-700: #0a1f4a;
+  --color-brand-900: #071634;
+  --color-brand-950: #040d20;
+
+  /* --- Oltin (logodagi): tanlangan segment, urg‘u --- */
+  --color-gold: #d4a537;
+  --color-gold-300: #f0cb6e;
+  --color-gold-ink: #3d2e05;
 
   /* --- Neytrallar (slate asosida semantik nomlar) --- */
   --color-ink: #0f172a; /* asosiy matn */
@@ -45,10 +50,10 @@
   --color-info-soft: #dbeafe;
 
   /* --- Bitim turi: sotuv / oylik ijara / kunlik ijara --- */
-  --color-sale: #0f766e;
-  --color-sale-soft: #d5f5f0;
-  --color-rent: #1d4ed8;
-  --color-rent-soft: #dbeafe;
+  --color-sale: #0e2a63;
+  --color-sale-soft: #e3eaf7;
+  --color-rent: #0f766e;
+  --color-rent-soft: #d5f5f0;
   --color-daily: #7e22ce;
   --color-daily-soft: #f3e8ff;
 
@@ -292,11 +297,11 @@
     @apply inline-flex rounded-[0.875rem] bg-sunken p-1;
   }
   .segmented-item {
-    @apply inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[0.625rem] px-4 text-sm font-bold whitespace-nowrap text-ink-2 transition-colors select-none hover:text-ink has-checked:bg-white has-checked:text-brand-700 has-checked:shadow-card has-focus-visible:outline-2 has-focus-visible:outline-brand;
+    @apply inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[0.625rem] px-4 text-sm font-bold whitespace-nowrap text-ink-2 transition-colors select-none hover:text-ink has-checked:bg-gold has-checked:text-brand-900 has-checked:shadow-card has-focus-visible:outline-2 has-focus-visible:outline-brand;
     &[aria-pressed="true"],
     &[aria-current],
     &.is-on {
-      @apply bg-white text-brand-700 shadow-card;
+      @apply bg-gold text-brand-900 shadow-card;
     }
   }
 

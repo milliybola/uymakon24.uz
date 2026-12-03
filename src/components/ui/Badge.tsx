@@ -80,7 +80,7 @@ export function closedKind(status: string): ListingBadgeKind | null {
 
 /* ---------- Bitim turi ---------- */
 
-/** Sotuv (teal) / Ijara (ko‘k) / Kunlik (binafsha) */
+/** Sotuv (to‘q ko‘k) / Ijara (moviy-yashil) / Kunlik (binafsha) */
 export function DealBadge({ deal, solid = false, size, withIcon = false, className }: { deal: Deal; solid?: boolean; size?: "sm" | "md"; withIcon?: boolean; className?: string }) {
   return (
     <Badge tone={deal} solid={solid} size={size} icon={withIcon ? DEAL_ICON[deal] : undefined} className={className}>

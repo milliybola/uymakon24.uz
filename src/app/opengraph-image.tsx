@@ -15,7 +15,7 @@ export default function OgImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "80px",
-          background: "linear-gradient(135deg, #0f766e 0%, #115e59 55%, #134e4a 100%)",
+          background: "linear-gradient(135deg, #1c4fa0 0%, #0e2a63 55%, #071634 100%)",
           color: "white",
           fontFamily: "sans-serif",
         }}
@@ -27,7 +27,7 @@ export default function OgImage() {
               height: 80,
               borderRadius: 22,
               background: "white",
-              color: "#0f766e",
+              color: "#0e2a63",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -37,13 +37,13 @@ export default function OgImage() {
             ⌂
           </div>
           <div style={{ display: "flex" }}>
-            UyMakon<span style={{ color: "#5eead4" }}>24</span>
+            UyMakon<span style={{ color: "#f0cb6e" }}>24</span>
           </div>
         </div>
         <div style={{ fontSize: 68, fontWeight: 800, marginTop: 48, lineHeight: 1.1, maxWidth: 960 }}>
           G‘allaorolda uy, yer va do‘kon. Sotuv va ijara bitta joyda
         </div>
-        <div style={{ fontSize: 32, marginTop: 28, color: "#ccfbf1" }}>Tez orada · uymakon24.uz</div>
+        <div style={{ fontSize: 32, marginTop: 28, color: "#d6e0f2" }}>Tez orada · uymakon24.uz</div>
       </div>
     ),
     size,

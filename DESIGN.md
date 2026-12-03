@@ -4,8 +4,8 @@ Hand-off for page redesign. Everything here already exists in code. Sources of t
 `src/app/globals.css` (tokens + component classes), `src/components/ui/*` (primitives),
 `src/components/Chrome.tsx` (header, bottom tab bar, footer), `src/components/ListingCard.tsx`.
 
-Direction: calm, photo-first, price-led. White cards on a light canvas, one brand colour (teal) for
-actions, colour used only to carry meaning (deal type, status). No emoji, no gradients on content,
+Direction: calm, photo-first, price-led. White cards on a light canvas, one brand colour (navy, from the logo) for
+actions, gold as the logo accent, colour used only to carry meaning (deal type, status). No emoji, no gradients on content,
 shadows only on hover and on floating elements. Light theme only. All UI text in Uzbek (Latin).
 
 ## 1. Tokens (`@theme` in globals.css)
@@ -16,10 +16,11 @@ Every token is a Tailwind utility: `bg-brand`, `text-ink-2`, `border-line`, `rou
 
 | Token | Value | Use |
 |---|---|---|
-| `brand` | #0f766e | Primary buttons, links, active states. White text on it = 5.5:1 |
-| `brand-700` / `brand-900` | #115e59 / #134e4a | Hover / pressed; text on `brand-50` |
-| `brand-50` / `brand-100` | #f0fdfa / #ccfbf1 | Selected chip/choice background, icon tiles |
-| `brand-200…600`, `brand-950` | | Decorative only (hero, illustrations) |
+| `brand` | #0e2a63 | Primary buttons, links, active states (logo navy). White text on it = 13:1 |
+| `brand-700` / `brand-900` | #0a1f4a / #071634 | Hover / pressed; text on `brand-50` |
+| `brand-50` / `brand-100` | #eef2fa / #d6e0f2 | Selected chip/choice background, icon tiles |
+| `brand-200…600`, `brand-950` | | Decorative only (hero, illustrations). `brand-300` is gold: accents on dark blocks |
+| `gold` / `gold-300` | #d4a537 / #f0cb6e | Logo gold: active segment (navy text), “24” in the logo. Not for text on white |
 | `ink` | #0f172a | Body text, prices, headings |
 | `ink-2` | #475569 | Secondary text (titles in cards, descriptions) |
 | `ink-3` | #64748b | Meta, captions. Smallest allowed contrast colour for text |
@@ -30,7 +31,7 @@ Every token is a Tailwind utility: `bg-brand`, `text-ink-2`, `border-line`, `rou
 | `*-ink` (`success-ink` …) | | Text on the matching `*-soft` background |
 | `*-soft` | | Tinted backgrounds for badges and notices |
 | `danger-strong` | #b91c1c | Danger hover |
-| `sale` / `rent` / `daily` (+ `-soft`) | teal / blue #1d4ed8 / violet #7e22ce | Deal type, everywhere: badges, map pins, tabs |
+| `sale` / `rent` / `daily` (+ `-soft`) | navy / teal #0f766e / violet #7e22ce | Deal type, everywhere: badges, map pins, tabs |
 | `accent` (+ `-ink`, `-soft`) | #f59e0b | TOP badge only. Never for buttons |
 | `vip` / `vip-ink` | #0f172a / #fcd34d | VIP badge |
 | `fav` | #e11d48 | Filled heart, favourites counter |
@@ -145,7 +146,7 @@ Which button:
 | Destructive in a list (O‘chirish, Shikoyat) | `danger-soft` |
 | Confirming a destructive action inside a dialog | `danger` |
 | Telegram contact / login | `telegram` with `icon="telegram"` |
-| On teal or dark backgrounds | `inverse` |
+| On navy or dark backgrounds | `inverse` |
 
 Row actions in lists use `size="sm"`; contact and form-submit buttons use `size="lg"`, `block` on phones.
 
@@ -170,7 +171,7 @@ const closed = closedKind(l.status); // null when active
 | Yangi (< 3 days) | `kind="new"` | white (on photos only) |
 | Narx tushdi | `kind="drop"` | green soft + down arrow |
 | Sotilgan / Ijaraga berilgan / Faol emas | `kind="sold" / "rented" / "inactive"` | dark |
-| Sotuv / Ijara / Kunlik | `DealBadge` | teal / blue / violet |
+| Sotuv / Ijara / Kunlik | `DealBadge` | navy / teal / violet |
 | Qoralama, Yashirilgan | `StatusChip` | neutral |
 | Tekshiruvda | `StatusChip` | warning |
 | Faol | `StatusChip` | success |
@@ -203,7 +204,7 @@ import { Field, Input, Select, Textarea, Checkbox, Choice, FieldError } from "@/
 - Segmented control (2–4 exclusive options, e.g. Sotuv / Ijara / Kunlik):
   `<div className="segmented"><Link className="segmented-item" aria-current={on ? "page" : undefined}>…</Link></div>`.
   Active state via `aria-current`, `aria-pressed="true"`, `.is-on`, or a checked input inside a `<label>`. Full width on phones: add `flex w-full sm:inline-flex sm:w-auto`.
-- Filter chips (categories, quick filters): `<button className="chip" aria-pressed={on}>` with an optional leading `<Icon className="size-4" />`. On a teal hero add `border-white/25 bg-white/10 text-white` for the idle state.
+- Filter chips (categories, quick filters): `<button className="chip" aria-pressed={on}>` with an optional leading `<Icon className="size-4" />`. On a navy hero add `border-white/25 bg-white/10 text-white` for the idle state.
 - Sort and other compact selects: `className="input w-auto min-h-11 py-2 text-sm font-semibold"`.
 
 ### Card, CardSection, SectionHeader, PageHeader, Breadcrumbs
@@ -261,9 +262,9 @@ Do
 - Use tokens and primitives; replace remaining ad-hoc `rounded-xl border-2 border-slate-200 …` buttons with `Button`/`btn`, and `slate-*` text with `ink` tokens.
 - Replace every emoji and symbol icon with `<Icon>`.
 - Keep price the strongest element wherever a listing is shown; always wrap prices in `price`.
-- Use deal colours consistently: teal sale, blue rent, violet daily.
+- Use deal colours consistently: navy sale, teal rent, violet daily.
 - Give icon-only buttons an `aria-label`; keep heading order h1 → h2 → h3.
-- On teal or dark blocks add `on-dark` to the wrapper (white focus rings) and use `btn-inverse`.
+- On navy or dark blocks add `on-dark` to the wrapper (white focus rings) and use `btn-inverse`.
 - Respect the 44px target and the tab-bar inset on phones.
 
 Don’t
